@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff8df">
+<title>앙스타 랜덤 캐릭터 뽑기</title>
+<style>
+:root{--blue:#6da9e8;--blue-dark:#3979bf;--ink:#35445a;--muted:#77869a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px 16px;color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;background:radial-gradient(circle at 15% 15%,#fff1b8 0 9%,transparent 10%),radial-gradient(circle at 90% 80%,#dceeff 0 12%,transparent 13%),linear-gradient(145deg,#fff9e8,#edf6ff)}
+main{width:min(100%,440px);padding:36px 24px 30px;text-align:center;background:rgba(255,253,246,.95);border:2px solid white;border-radius:30px;box-shadow:0 18px 50px rgba(73,111,153,.14)}
+.sparkle{font-size:27px;letter-spacing:12px;color:#efbd49;margin-bottom:14px}
+h1{margin:0;font-size:clamp(25px,7vw,32px);line-height:1.35;letter-spacing:-1.2px}
+.desc{margin:12px 0 28px;color:var(--muted);font-size:14px;line-height:1.7}
+button{width:100%;min-height:66px;border:0;border-radius:20px;cursor:pointer;color:white;font-size:20px;font-weight:800;background:linear-gradient(135deg,#80b9f0,#5798dc);box-shadow:0 7px 0 #3979bf,0 12px 22px rgba(57,121,191,.18);transition:transform .12s,box-shadow .12s}
+button:hover{filter:brightness(1.03)}button:active{transform:translateY(5px);box-shadow:0 2px 0 #3979bf}button:focus-visible{outline:3px solid #e6b93e;outline-offset:5px}
+.count{display:inline-flex;align-items:center;gap:8px;margin-top:28px;padding:10px 16px;border:1px solid #e8edf2;border-radius:999px;background:#fff;color:var(--muted);font-size:13px}
+.count strong{color:var(--blue-dark);font-size:17px}
+.note{margin:20px 0 0;font-size:11px;color:#a1aab6}
+@media(max-width:360px){main{padding:30px 18px 26px}}
+</style>
+</head>
+<body>
+<main>
+<div class="sparkle" aria-hidden="true">✦ ✧ ✦</div>
+<h1>앙스타 랜덤<br>캐릭터 뽑기</h1>
+<p class="desc">오늘의 운명은 누구일까요?<br>버튼을 누르면 캐릭터의 문서가 열려요!</p>
+<button id="drawButton" type="button">두근두근 랜덤 뽑기!</button>
+<div class="count"><span>등록된 캐릭터</span><strong id="characterCount">0명</strong></div>
+<p class="note">Ensemble Stars!! · Have fun!</p>
+</main>
+<script>
+// 캐릭터 추가/수정은 아래 CHARACTERS 배열만 편집하면 됩니다.
+// name과 url을 각각 관리합니다.
+const CHARACTERS = [
+  {
+    "name": "유우키 마코토",
+    "url": "https://namu.wiki/w/%EC%9C%A0%EC%9A%B0%ED%82%A4%20%EB%A7%88%EC%BD%94%ED%86%A0"
+  },
+  {
+    "name": "히다카 호쿠토",
+    "url": "https://namu.wiki/w/%ED%9E%88%EB%8B%A4%EC%B9%B4%20%ED%98%B8%EC%BF%A0%ED%86%A0"
+  },
+  {
+    "name": "히다카 세이야",
+    "url": "https://namu.wiki/w/%ED%9E%88%EB%8B%A4%EC%B9%B4%20%EC%84%B8%EC%9D%B4%EC%95%BC"
+  },
+  {
+    "name": "아케호시 스바루",
+    "url": "https://namu.wiki/w/%EC%95%84%EC%BC%80%ED%98%B8%EC%8B%9C%20%EC%8A%A4%EB%B0%94%EB%A3%A8"
+  },
+  {
+    "name": "이사라 마오",
+    "url": "https://namu.wiki/w/%EC%9D%B4%EC%82%AC%EB%9D%BC%20%EB%A7%88%EC%98%A4"
+  },
+  {
+    "name": "텐쇼인 에이치",
+    "url": "https://namu.wiki/w/%ED%85%90%EC%87%BC%EC%9D%B8%20%EC%97%90%EC%9D%B4%EC%B9%98"
+  },
+  {
+    "name": "히비키 와타루",
+    "url": "https://namu.wiki/w/%ED%9E%88%EB%B9%84%ED%82%A4%20%EC%99%80%ED%83%80%EB%A3%A8"
+  },
+  {
+    "name": "히메미야 토리",
+    "url": "https://namu.wiki/w/%ED%9E%88%EB%A9%94%EB%AF%B8%EC%95%BC%20%ED%86%A0%EB%A6%AC"
+  },
+  {
+    "name": "후시미 유즈루",
+    "url": "https://namu.wiki/w/%ED%9B%84%EC%8B%9C%EB%AF%B8%20%EC%9C%A0%EC%A6%88%EB%A3%A8"
+  },
+  {
+    "name": "모리사와 치아키",
+    "url": "https://namu.wiki/w/%EB%AA%A8%EB%A6%AC%EC%82%AC%EC%99%80%20%EC%B9%98%EC%95%84%ED%82%A4"
+  },
+  {
+    "name": "신카이 카나타",
+    "url": "https://namu.wiki/w/%EC%8B%A0%EC%B9%B4%EC%9D%B4%20%EC%B9%B4%EB%82%98%ED%83%80"
+  },
+  {
+    "name": "나구모 테토라",
+    "url": "https://namu.wiki/w/%EB%82%98%EA%B5%AC%EB%AA%A8%20%ED%85%8C%ED%86%A0%EB%9D%BC"
+  },
+  {
+    "name": "타카미네 미도리",
+    "url": "https://namu.wiki/w/%ED%83%80%EC%B9%B4%EB%AF%B8%EB%84%A4%20%EB%AF%B8%EB%8F%84%EB%A6%AC"
+  },
+  {
+    "name": "센고쿠 시노부",
+    "url": "https://namu.wiki/w/%EC%84%BC%EA%B3%A0%EC%BF%A0%20%EC%8B%9C%EB%85%B8%EB%B6%80"
+  },
+  {
+    "name": "아마기 히이로",
+    "url": "https://namu.wiki/w/%EC%95%84%EB%A7%88%EA%B8%B0%20%ED%9E%88%EC%9D%B4%EB%A1%9C"
+  },
+  {
+    "name": "시라토리 아이라",
+    "url": "https://namu.wiki/w/%EC%8B%9C%EB%9D%BC%ED%86%A0%EB%A6%AC%20%EC%95%84%EC%9D%B4%EB%9D%BC"
+  },
+  {
+    "name": "아야세 마요이",
+    "url": "https://namu.wiki/w/%EC%95%84%EC%95%BC%EC%84%B8%20%EB%A7%88%EC%9A%94%EC%9D%B4"
+  },
+  {
+    "name": "카제하야 타츠미",
+    "url": "https://namu.wiki/w/%EC%B9%B4%EC%A0%9C%ED%95%98%EC%95%BC%20%ED%83%80%EC%B8%A0%EB%AF%B8"
+  },
+  {
+    "name": "란 나기사",
+    "url": "https://namu.wiki/w/%EB%9E%80%20%EB%82%98%EA%B8%B0%EC%82%AC"
+  },
+  {
+    "name": "토모에 히요리",
+    "url": "https://namu.wiki/w/%ED%86%A0%EB%AA%A8%EC%97%90%20%ED%9E%88%EC%9A%94%EB%A6%AC"
+  },
+  {
+    "name": "사에구사 이바라",
+    "url": "https://namu.wiki/w/%EC%82%AC%EC%97%90%EA%B5%AC%EC%82%AC%20%EC%9D%B4%EB%B0%94%EB%9D%BC"
+  },
+  {
+    "name": "사자나미 쥰",
+    "url": "https://namu.wiki/w/%EC%82%AC%EC%9E%90%EB%82%98%EB%AF%B8%20%EC%A5%B0"
+  },
+  {
+    "name": "이츠키 슈",
+    "url": "https://namu.wiki/w/%EC%9D%B4%EC%B8%A0%ED%82%A4%20%EC%8A%88"
+  },
+  {
+    "name": "카게히라 미카",
+    "url": "https://namu.wiki/w/%EC%B9%B4%EA%B2%8C%ED%9E%88%EB%9D%BC%20%EB%AF%B8%EC%B9%B4"
+  },
+  {
+    "name": "아오이 히나타",
+    "url": "https://namu.wiki/w/%EC%95%84%EC%98%A4%EC%9D%B4%20%ED%9E%88%EB%82%98%ED%83%80"
+  },
+  {
+    "name": "아오이 유우타",
+    "url": "https://namu.wiki/w/%EC%95%84%EC%98%A4%EC%9D%B4%20%EC%9C%A0%EC%9A%B0%ED%83%80"
+  },
+  {
+    "name": "아마기 린네",
+    "url": "https://namu.wiki/w/%EC%95%84%EB%A7%88%EA%B8%B0%20%EB%A6%B0%EB%84%A4"
+  },
+  {
+    "name": "HiMERU",
+    "url": "https://namu.wiki/w/HiMERU"
+  },
+  {
+    "name": "오우카와 코하쿠",
+    "url": "https://namu.wiki/w/%EC%98%A4%EC%9A%B0%EC%B9%B4%EC%99%80%20%EC%BD%94%ED%95%98%EC%BF%A0"
+  },
+  {
+    "name": "시이나 니키",
+    "url": "https://namu.wiki/w/%EC%8B%9C%EC%9D%B4%EB%82%98%20%EB%8B%88%ED%82%A4"
+  },
+  {
+    "name": "사쿠마 레이",
+    "url": "https://namu.wiki/w/%EC%82%AC%EC%BF%A0%EB%A7%88%20%EB%A0%88%EC%9D%B4"
+  },
+  {
+    "name": "하카제 카오루",
+    "url": "https://namu.wiki/w/%ED%95%98%EC%B9%B4%EC%A0%9C%20%EC%B9%B4%EC%98%A4%EB%A3%A8"
+  },
+  {
+    "name": "오오가미 코가",
+    "url": "https://namu.wiki/w/%EC%98%A4%EC%98%A4%EA%B0%80%EB%AF%B8%20%EC%BD%94%EA%B0%80"
+  },
+  {
+    "name": "오토가리 아도니스",
+    "url": "https://namu.wiki/w/%EC%98%A4%ED%86%A0%EA%B0%80%EB%A6%AC%20%EC%95%84%EB%8F%84%EB%8B%88%EC%8A%A4"
+  },
+  {
+    "name": "마시로 토모야",
+    "url": "https://namu.wiki/w/%EB%A7%88%EC%8B%9C%EB%A1%9C%20%ED%86%A0%EB%AA%A8%EC%95%BC"
+  },
+  {
+    "name": "니토 나즈나",
+    "url": "https://namu.wiki/w/%EB%8B%88%ED%86%A0%20%EB%82%98%EC%A6%88%EB%82%98"
+  },
+  {
+    "name": "텐마 미츠루",
+    "url": "https://namu.wiki/w/%ED%85%90%EB%A7%88%20%EB%AF%B8%EC%B8%A0%EB%A3%A8"
+  },
+  {
+    "name": "시노 하지메",
+    "url": "https://namu.wiki/w/%EC%8B%9C%EB%85%B8%20%ED%95%98%EC%A7%80%EB%A9%94"
+  },
+  {
+    "name": "하스미 케이토",
+    "url": "https://namu.wiki/w/%ED%95%98%EC%8A%A4%EB%AF%B8%20%EC%BC%80%EC%9D%B4%ED%86%A0"
+  },
+  {
+    "name": "키류 쿠로",
+    "url": "https://namu.wiki/w/%ED%82%A4%EB%A5%98%20%EC%BF%A0%EB%A1%9C"
+  },
+  {
+    "name": "칸자키 소마",
+    "url": "https://namu.wiki/w/%EC%B9%B8%EC%9E%90%ED%82%A4%20%EC%86%8C%EB%A7%88"
+  },
+  {
+    "name": "타키 이부키",
+    "url": "https://namu.wiki/w/%ED%83%80%ED%82%A4%20%EC%9D%B4%EB%B6%80%ED%82%A4"
+  },
+  {
+    "name": "스오우 츠카사",
+    "url": "https://namu.wiki/w/%EC%8A%A4%EC%98%A4%EC%9A%B0%20%EC%B8%A0%EC%B9%B4%EC%82%AC"
+  },
+  {
+    "name": "츠키나가 레오",
+    "url": "https://namu.wiki/w/%EC%B8%A0%ED%82%A4%EB%82%98%EA%B0%80%20%EB%A0%88%EC%98%A4"
+  },
+  {
+    "name": "세나 이즈미",
+    "url": "https://namu.wiki/w/%EC%84%B8%EB%82%98%20%EC%9D%B4%EC%A6%88%EB%AF%B8"
+  },
+  {
+    "name": "사쿠마 리츠",
+    "url": "https://namu.wiki/w/%EC%82%AC%EC%BF%A0%EB%A7%88%20%EB%A6%AC%EC%B8%A0"
+  },
+  {
+    "name": "나루카미 아라시",
+    "url": "https://namu.wiki/w/%EB%82%98%EB%A3%A8%EC%B9%B4%EB%AF%B8%20%EC%95%84%EB%9D%BC%EC%8B%9C"
+  },
+  {
+    "name": "사카사키 나츠메",
+    "url": "https://namu.wiki/w/%EC%82%AC%EC%B9%B4%EC%82%AC%ED%82%A4%20%EB%82%98%EC%B8%A0%EB%A9%94"
+  },
+  {
+    "name": "아오바 츠무기",
+    "url": "https://namu.wiki/w/%EC%95%84%EC%98%A4%EB%B0%94%20%EC%B8%A0%EB%AC%B4%EA%B8%B0"
+  },
+  {
+    "name": "하루카와 소라",
+    "url": "https://namu.wiki/w/%ED%95%98%EB%A3%A8%EC%B9%B4%EC%99%80%20%EC%86%8C%EB%9D%BC"
+  },
+  {
+    "name": "미케지마 마다라",
+    "url": "https://namu.wiki/w/%EB%AF%B8%EC%BC%80%EC%A7%80%EB%A7%88%20%EB%A7%88%EB%8B%A4%EB%9D%BC"
+  },
+  {
+    "name": "사기리 에스",
+    "url": "https://namu.wiki/w/%EC%82%AC%EA%B8%B0%EB%A6%AC%20%EC%97%90%EC%8A%A4"
+  },
+  {
+    "name": "나츠 칸나",
+    "url": "https://namu.wiki/w/%EB%82%98%EC%B8%A0%20%EC%B9%B8%EB%82%98"
+  },
+  {
+    "name": "호죠 라이카",
+    "url": "https://namu.wiki/w/%ED%98%B8%EC%A3%A0%20%EB%9D%BC%EC%9D%B4%EC%B9%B4"
+  },
+  {
+    "name": "하나무라 후유메",
+    "url": "https://namu.wiki/w/%ED%95%98%EB%82%98%EB%AC%B4%EB%9D%BC%20%ED%9B%84%EC%9C%A0%EB%A9%94"
+  },
+  {
+    "name": "코지카 쥬이스",
+    "url": "https://namu.wiki/w/%EC%BD%94%EC%A7%80%EC%B9%B4%20%EC%A5%AC%EC%9D%B4%EC%8A%A4"
+  },
+  {
+    "name": "마도카 노조미",
+    "url": "https://namu.wiki/w/%EB%A7%88%EB%8F%84%EC%B9%B4%20%EB%85%B8%EC%A1%B0%EB%AF%B8"
+  },
+  {
+    "name": "쿠온 마슈",
+    "url": "https://namu.wiki/w/%EC%BF%A0%EC%98%A8%20%EB%A7%88%EC%8A%88"
+  },
+  {
+    "name": "츠즈라 치토세",
+    "url": "https://namu.wiki/w/%EC%B8%A0%EC%A6%88%EB%9D%BC%20%EC%B9%98%ED%86%A0%EC%84%B8"
+  },
+  {
+    "name": "사가미 진",
+    "url": "https://namu.wiki/w/%EC%82%AC%EA%B0%80%EB%AF%B8%20%EC%A7%84"
+  },
+  {
+    "name": "쿠누기 아키오미",
+    "url": "https://namu.wiki/w/%EC%BF%A0%EB%88%84%EA%B8%B0%20%EC%95%84%ED%82%A4%EC%98%A4%EB%AF%B8"
+  },
+  {
+    "name": "나이스 아르네브 선더",
+    "url": "https://namu.wiki/w/%EB%82%98%EC%9D%B4%EC%8A%A4%20%EC%95%84%EB%A5%B4%EB%84%A4%EB%B8%8C%20%EC%84%A0%EB%8D%94"
+  }
+];
+
+document.getElementById("characterCount").textContent = `${CHARACTERS.length}명`;
+document.getElementById("drawButton").addEventListener("click", () => {
+  if (!CHARACTERS.length) return;
+  const picked = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+  // 사용자 클릭 이벤트 안에서 바로 새 탭을 엽니다.
+  window.open(picked.url, "_blank", "noopener,noreferrer");
+});
+</script>
+</body>
+</html>
